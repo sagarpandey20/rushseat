@@ -470,3 +470,18 @@ dialog p { margin: 0.7rem 0 1.4rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.slow-notice {
+  position: fixed;
+  z-index: 80;
+  top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.7rem 1.2rem;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}

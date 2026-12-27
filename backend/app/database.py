@@ -9,8 +9,13 @@ load_dotenv()
 # Also the number of requests handled at once (see limiter.py)
 MAX_CONNECTIONS = 15
 
+# Hosts give a postgresql:// address, but SQLAlchemy needs the driver's name too
+DATABASE_URL = os.environ["DATABASE_URL"].replace(
+    "postgresql://", "postgresql+psycopg://", 1
+)
+
 engine = create_engine(
-    os.environ["DATABASE_URL"],
+    DATABASE_URL,
     pool_pre_ping=True,
     pool_size=MAX_CONNECTIONS,
     max_overflow=0,
