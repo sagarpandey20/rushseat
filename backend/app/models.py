@@ -6,9 +6,11 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,6 +63,12 @@ class Booking(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('confirmed', 'cancelled')", name="valid_booking_status"
+        ),
+        Index(
+            "one_active_booking_per_seat",
+            "seat_id",
+            unique=True,
+            postgresql_where=text("status = 'confirmed'"),
         ),
     )
 

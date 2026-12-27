@@ -2,6 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -21,24 +23,29 @@ class BookingResponse(BaseModel):
     ticket_code: UUID
 
 
-# WARNING: deliberately unsafe. We fix this in Phase 6.
 @router.post("/seats/{seat_id}/book", response_model=BookingResponse, status_code=201)
 def book_seat(
     seat_id: int,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    seat = db.get(Seat, seat_id)
-    if seat is None:
-        raise HTTPException(status_code=404, detail="Seat not found")
+    # Check and book in one atomic step
+    result = db.execute(
+        update(Seat)
+        .where(Seat.id == seat_id, Seat.status == "free")
+        .values(status="booked")
+    )
 
-    # Step 1: check
-    if seat.status != "free":
+    if result.rowcount == 0:
+        if db.get(Seat, seat_id) is None:
+            raise HTTPException(status_code=404, detail="Seat not found")
         raise HTTPException(status_code=409, detail="Seat already taken")
 
-    # Step 2: book
-    seat.status = "booked"
-    booking = Booking(seat_id=seat.id, user_id=user.id)
+    booking = Booking(seat_id=seat_id, user_id=user.id)
     db.add(booking)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Seat already taken")
     return booking
