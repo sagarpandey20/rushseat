@@ -1,4 +1,7 @@
+import os
+
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -9,10 +12,16 @@ from app.events import router as events_router
 from app.waitlist import router as waitlist_router
 
 app = FastAPI(title="RushSeat API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(auth_router)
 app.include_router(events_router)
-app.include_router(waitlist_router)
 app.include_router(bookings_router)
+app.include_router(waitlist_router)
 
 
 @app.get("/health")

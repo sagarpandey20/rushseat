@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -27,6 +27,11 @@ class EventResponse(BaseModel):
     title: str
     venue: str
     starts_at: datetime
+
+
+class EventListItem(EventResponse):
+    seats_total: int
+    seats_free: int
 
 
 class SeatResponse(BaseModel):
@@ -65,9 +70,26 @@ def create_event(
     return event
 
 
-@router.get("", response_model=list[EventResponse])
+@router.get("", response_model=list[EventListItem])
 def list_events(db: Session = Depends(get_db)):
-    return db.scalars(select(Event).order_by(Event.starts_at)).all()
+    is_open = or_(
+        Seat.status == "free",
+        and_(Seat.status == "held", Seat.held_until <= func.now()),
+    )
+    return db.execute(
+        select(
+            Event.id,
+            Event.title,
+            Event.venue,
+            Event.starts_at,
+            func.count(Seat.id).label("seats_total"),
+            func.count(Seat.id).filter(is_open).label("seats_free"),
+        )
+        .join(Seat, Seat.event_id == Event.id)
+        .where(Event.starts_at > func.now())
+        .group_by(Event.id)
+        .order_by(Event.starts_at)
+    ).all()
 
 
 @router.get("/{event_id}/seats", response_model=list[SeatResponse])

@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Booking, Seat, User
+from app.models import Booking, Event, Seat, User
 from app.security import get_current_user
 from app.waitlist import release_seat
 
@@ -30,6 +31,20 @@ class BookingResponse(BaseModel):
     user_id: int
     status: str
     ticket_code: UUID
+
+
+class TicketResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: str
+    ticket_code: UUID
+    checked_in_at: Optional[datetime]
+    row_label: str
+    number: int
+    title: str
+    venue: str
+    starts_at: datetime
 
 
 @router.post("/seats/{seat_id}/hold", response_model=HoldResponse, status_code=201)
@@ -97,12 +112,62 @@ def confirm_seat(
     return booking
 
 
-@router.get("/bookings/me", response_model=list[BookingResponse])
+@router.get("/holds/me", response_model=list[HoldResponse])
+def my_holds(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    seats = db.scalars(
+        select(Seat).where(
+            Seat.status == "held",
+            Seat.held_by == user.id,
+            Seat.held_until > func.now(),
+        )
+    )
+    return [HoldResponse(seat_id=s.id, held_until=s.held_until) for s in seats]
+
+
+@router.delete("/seats/{seat_id}/hold", status_code=204)
+def release_hold(
+    seat_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Lock the seat so it can't be confirmed while we release it
+    held_seat = db.scalar(
+        select(Seat.id)
+        .where(
+            Seat.id == seat_id,
+            Seat.status == "held",
+            Seat.held_by == user.id,
+            Seat.held_until > func.now(),
+        )
+        .with_for_update()
+    )
+    if held_seat is None:
+        raise HTTPException(status_code=409, detail="You aren't holding this seat")
+
+    release_seat(db, seat_id)
+    db.commit()
+
+
+@router.get("/bookings/me", response_model=list[TicketResponse])
 def my_bookings(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    return db.scalars(
-        select(Booking).where(Booking.user_id == user.id).order_by(Booking.id)
+    return db.execute(
+        select(
+            Booking.id,
+            Booking.status,
+            Booking.ticket_code,
+            Booking.checked_in_at,
+            Seat.row_label,
+            Seat.number,
+            Event.title,
+            Event.venue,
+            Event.starts_at,
+        )
+        .join(Seat, Booking.seat_id == Seat.id)
+        .join(Event, Seat.event_id == Event.id)
+        .where(Booking.user_id == user.id)
+        .order_by(Booking.id.desc())
     ).all()
 
 
