@@ -2,7 +2,7 @@
 
 Seat booking for live events that never sells the same seat twice, even when hundreds of people click at once.
 
-**Live app:** [https://rushseat.vercel.app](https://rushseat.vercel.app)(free hosting, so the first visit can take about a minute)
+**Live app:** [https://rushseat.vercel.app](https://rushseat.vercel.app) (free hosting, so the first visit can take about a minute)
 
 ![Choosing a seat in RushSeat](docs/hall.png)
 
@@ -37,7 +37,7 @@ A semaphore now limits how many requests run at once to the number of database c
 | 500 users, 100 seats | Before | After |
 |---|---|---|
 | Result | Froze, connection timeouts | All users finished in 3.2 seconds |
-| Seats booked | not completed| 100 of 100 |
+| Seats booked | Not completed| 100 of 100 |
 | Double bookings | n/a | 0 |
 
 Measured with k6 on a MacBook, with the app and database running locally.
