@@ -5,6 +5,7 @@ import Curtain from './Curtain'
 import EventList from './EventList'
 import EventPage from './EventPage'
 import MyTickets from './MyTickets'
+import OrganiserPage from './OrganiserPage'
 import { play, prefersLessMotion, setSound, soundIsOn, wait } from './effects'
 
 export default function App() {
@@ -65,6 +66,7 @@ export default function App() {
 
   const showEvents = () => goTo({ name: 'events' })
   const showTickets = () => goTo({ name: 'tickets' })
+  const showOrganiser = () => goTo({ name: 'organiser' })
   const isInHall = user && scene.name === 'hall'
 
   return (
@@ -89,6 +91,14 @@ export default function App() {
             >
               My tickets
             </button>
+            {user.role === 'organiser' && (
+              <button
+                aria-current={scene.name === 'organiser' ? 'page' : undefined}
+                onClick={showOrganiser}
+              >
+                Organise
+              </button>
+            )}
             <button onClick={toggleSound}>
               {hasSound ? 'Sound on' : 'Sound off'}
             </button>
@@ -99,6 +109,7 @@ export default function App() {
             <EventList onChoose={(event) => goTo({ name: 'hall', event })} />
           )}
           {scene.name === 'tickets' && <MyTickets onBrowse={showEvents} />}
+          {scene.name === 'organiser' && <OrganiserPage />}
           {scene.name === 'hall' && (
             <EventPage
               key={scene.event.id}

@@ -1,14 +1,18 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, formatDate } from './api'
 import Chair from './Chair'
 import Ticket from './Ticket'
 import { play } from './effects'
+import './organiser.css'
 
 export default function MyTickets({ onBrowse }) {
   const [tickets, setTickets] = useState(null)
   const [cancelling, setCancelling] = useState(null)
+  const [showing, setShowing] = useState(null)
   const [error, setError] = useState('')
   const dialogRef = useRef(null)
+  const qrRef = useRef(null)
 
   const load = useCallback(
     () =>
@@ -25,6 +29,11 @@ export default function MyTickets({ onBrowse }) {
   function askToCancel(ticket) {
     setCancelling(ticket)
     dialogRef.current.showModal()
+  }
+
+  function showCode(ticket) {
+    setShowing(ticket)
+    qrRef.current.showModal()
   }
 
   async function cancel() {
@@ -63,13 +72,38 @@ export default function MyTickets({ onBrowse }) {
                 <h2>{ticket.title}</h2>
                 <p>{ticket.venue}, {formatDate(ticket.starts_at)}</p>
               </div>
-              <button className="button" onClick={() => askToCancel(ticket)}>
-                Cancel booking
-              </button>
+              {ticket.checked_in_at ? (
+                <strong>Checked in</strong>
+              ) : (
+                <>
+                  <button className="button" onClick={() => askToCancel(ticket)}>
+                    Cancel booking
+                  </button>
+                  <button className="button primary" onClick={() => showCode(ticket)}>
+                    Show QR code
+                  </button>
+                </>
+              )}
             </Ticket>
           </li>
         ))}
       </ul>
+
+      <dialog ref={qrRef} aria-labelledby="qr-title" className="qr-dialog">
+        {showing && (
+          <>
+            <h2 id="qr-title">
+              {showing.title}, seat {showing.row_label}{showing.number}
+            </h2>
+            <QRCodeSVG value={showing.ticket_code} size={240} marginSize={4} />
+            <p>Show this at the door. It works once, so keep it private.</p>
+            <code>{showing.ticket_code}</code>
+          </>
+        )}
+        <button className="button" onClick={() => qrRef.current.close()}>
+          Close
+        </button>
+      </dialog>
 
       <dialog ref={dialogRef} aria-labelledby="cancel-title">
         <h2 id="cancel-title">Give up seat {seatName}?</h2>

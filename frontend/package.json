@@ -12,6 +12,8 @@
   "dependencies": {
     "@fontsource-variable/onest": "^6.0.1",
     "@fontsource/young-serif": "^6.0.1",
+    "jsqr": "^1.4.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
