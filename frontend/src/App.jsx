@@ -49,7 +49,7 @@ export default function App() {
     if (isChanging) return
     if (!prefersLessMotion()) {
       setIsChanging(true)
-      await wait(650)
+      await wait(900)
     }
     setScene(newScene)
     window.scrollTo(0, 0)
@@ -60,7 +60,7 @@ export default function App() {
   function toggleSound() {
     setSound(!hasSound)
     setHasSound(!hasSound)
-    play('boing')
+    play('hold')
   }
 
   const showEvents = () => goTo({ name: 'events' })

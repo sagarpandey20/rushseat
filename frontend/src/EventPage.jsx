@@ -4,7 +4,7 @@ import Chair from './Chair'
 import HoldTicket from './HoldTicket'
 import SeatMap from './SeatMap'
 import Ticket from './Ticket'
-import { confetti, flop, hopWave, play, shake, useGaze } from './effects'
+import { dim, foil, lightWave, play, shake } from './effects'
 
 const seatName = (seat) => `${seat.row_label}${seat.number}`
 
@@ -18,7 +18,6 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
   const roomRef = useRef(null)
   const previousSeats = useRef([])
   const latestRequest = useRef(0)
-  useGaze(roomRef)
 
   const refresh = useCallback(async () => {
     const request = ++latestRequest.current
@@ -44,8 +43,8 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
       if (taken.length) {
         const names = taken.slice(0, 3).map(seatName).join(', ')
         const more = taken.length > 3 ? ` and ${taken.length - 3} more` : ''
-        setMessage(`${names}${more} just got snapped up.`)
-        taken.forEach((s) => flop(document.getElementById(`seat-${s.id}`)))
+        setMessage(`${names}${more} ${taken.length > 1 ? 'were' : 'was'} just taken.`)
+        taken.forEach((s) => dim(document.getElementById(`seat-${s.id}`)))
       }
 
       previousSeats.current = newSeats
@@ -91,15 +90,15 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
       play('nope')
       setMessage(
         look === 'held'
-          ? `Someone's hat is on ${seatName(seat)}. It may come free soon.`
-          : `${seatName(seat)} is booked. Let it sleep.`,
+          ? `Someone is deciding on ${seatName(seat)}. It may open up in a few minutes.`
+          : `${seatName(seat)} is already booked.`,
       )
       return
     }
     setBooked(null)
     if (await run(`/seats/${seat.id}/hold`, 'POST')) {
-      play('boing')
-      hopWave(roomRef.current, element, { reach: 3 })
+      play('hold')
+      lightWave(roomRef.current, element, 2.5)
     } else {
       shake(element)
     }
@@ -109,9 +108,9 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
     if (await run(`/seats/${seat.id}/confirm`, 'POST')) {
       const element = document.getElementById(`seat-${seat.id}`)
       setBooked(seat)
-      play('tada')
-      hopWave(roomRef.current, element, { height: 22 })
-      confetti(element)
+      play('booked')
+      lightWave(roomRef.current, element)
+      foil(element)
     }
   }
 
@@ -123,6 +122,17 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
     const box = roomRef.current.getBoundingClientRect()
     roomRef.current.style.setProperty('--light-x', `${pointer.clientX - box.x}px`)
     roomRef.current.style.setProperty('--light-y', `${pointer.clientY - box.y}px`)
+  }
+
+  // Where a seat is in the room, used to draw its view of the stage
+  function viewFrom(seat) {
+    const rowLabels = [...new Set(seats.map((s) => s.row_label))]
+    const columns = seats.filter((s) => s.row_label === seat.row_label).length
+    const middle = (columns + 1) / 2
+    return {
+      side: columns > 1 ? (seat.number - middle) / (middle - 1) : 0,
+      depth: rowLabels.indexOf(seat.row_label) / Math.max(1, rowLabels.length - 1),
+    }
   }
 
   const myHolds = seats
@@ -138,41 +148,44 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
       onPointerMove={moveSpotlight}
       onPointerDown={moveSpotlight}
     >
-      <button className="link back" onClick={onBack}>Back to all shows</button>
+      <button className="link back-link" onClick={onBack}>Back to all shows</button>
 
       <header className="stage">
-        <h1>{event.title}</h1>
-        <p>{event.venue}, {formatDate(event.starts_at)}</p>
+        <div className="beams" aria-hidden="true" />
+        <div className="billing">
+          <h1>{event.title}</h1>
+          <p>{event.venue}, {formatDate(event.starts_at)}</p>
+        </div>
       </header>
 
       <p className="status" role="status">
         {message ||
           (seats.length === 0
-            ? 'Waking up the seats'
+            ? 'Loading seats'
             : isFull
               ? 'Every seat is taken right now.'
-              : `${freeCount} ${freeCount === 1 ? 'seat is' : 'seats are'} awake. Poke one to save it.`)}
+              : `${freeCount} ${freeCount === 1 ? 'seat' : 'seats'} available. Select one to hold it for 5 minutes.`)}
       </p>
 
-      <SeatMap seats={seats} holds={holds} onPick={pick} />
-
       <ul className="legend">
-        <li><Chair mood="awake" /> Free</li>
-        <li><Chair mood="happy" /> Yours</li>
-        <li><Chair mood="saved" /> Held</li>
-        <li><Chair mood="asleep" /> Booked</li>
+        <li><Chair state="free" /> Available</li>
+        <li><Chair state="mine" /> Yours</li>
+        <li><Chair state="held" /> On hold</li>
+        <li><Chair state="booked" /> Booked</li>
       </ul>
+
+      <SeatMap seats={seats} holds={holds} onPick={pick} />
 
       <div className="dock">
         {booked && (
           <Ticket
             className="printed stamped"
-            colour="mint"
+            colour="forest"
             stub={<span className="big">{seatName(booked)}</span>}
           >
-            <p className="grow"><strong>Booked! {seatName(booked)} can't wait to meet you.</strong></p>
+            <p className="grow"><strong>You're booked. Seat {seatName(booked)} is yours.</strong></p>
             <button className="button" onClick={() => setBooked(null)}>
-              Keep browsing
+              Book another
             </button>
             <button className="button primary" onClick={onSeeTickets}>
               See my tickets
@@ -184,6 +197,7 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
           <HoldTicket
             key={seat.id}
             seat={seat}
+            view={viewFrom(seat)}
             until={hold.held_until}
             isBusy={isBusy}
             onRelease={() => release(seat)}
@@ -195,16 +209,9 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
           <div className="waitlist">
             {waitlist?.status === 'waiting' ? (
               <>
-                <div className="queue" aria-hidden="true">
-                  {Array.from({ length: Math.min(waitlist.position, 8) }, (_, i) => (
-                    <Chair
-                      key={i}
-                      mood={i === Math.min(waitlist.position, 8) - 1 ? 'happy' : 'awake'}
-                    />
-                  ))}
-                </div>
+                <span className="big">{waitlist.position}</span>
                 <p className="grow">
-                  <strong>You're number {waitlist.position} in line.</strong>
+                  <strong>You're number {waitlist.position} on the waitlist.</strong>
                   <br />
                   Keep this page open. If a booking is cancelled on your turn,
                   you'll have 15 minutes to confirm it.
@@ -220,8 +227,8 @@ export default function EventPage({ event, onBack, onSeeTickets }) {
             ) : (
               <>
                 <p className="grow">
-                  <strong>Full house.</strong> Join the line and the next
-                  cancelled seat could be yours.
+                  <strong>This show is full.</strong> Join the waitlist and
+                  we'll offer you the next cancelled seat.
                 </p>
                 <button
                   className="button primary"

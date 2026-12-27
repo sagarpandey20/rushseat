@@ -2,15 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, formatDate } from './api'
 import Chair from './Chair'
 import Ticket from './Ticket'
-import { play, useGaze } from './effects'
+import { play } from './effects'
 
 export default function MyTickets({ onBrowse }) {
   const [tickets, setTickets] = useState(null)
   const [cancelling, setCancelling] = useState(null)
   const [error, setError] = useState('')
-  const pageRef = useRef(null)
   const dialogRef = useRef(null)
-  useGaze(pageRef)
 
   const load = useCallback(
     () =>
@@ -45,13 +43,13 @@ export default function MyTickets({ onBrowse }) {
   const seatName = cancelling && `${cancelling.row_label}${cancelling.number}`
 
   return (
-    <main className="page" ref={pageRef}>
+    <main className="page">
       <h1>My tickets</h1>
       {error && <p role="alert" className="error">{error}</p>}
       {active?.length === 0 && (
         <div className="empty">
           <Chair />
-          <p>No tickets yet. A seat somewhere is feeling lonely.</p>
+          <p>You haven't booked a seat yet.</p>
           <button className="button primary" onClick={onBrowse}>Find a show</button>
         </div>
       )}
@@ -74,9 +72,8 @@ export default function MyTickets({ onBrowse }) {
       </ul>
 
       <dialog ref={dialogRef} aria-labelledby="cancel-title">
-        <Chair mood="saved" />
         <h2 id="cancel-title">Give up seat {seatName}?</h2>
-        <p>It goes to the next person in line, and you can't undo this.</p>
+        <p>It will be offered to the next person on the waitlist. You can't undo this.</p>
         <div className="actions">
           <button className="button" onClick={() => dialogRef.current.close()}>
             Keep my seat

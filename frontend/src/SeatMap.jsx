@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import Chair from './Chair'
 
-const moods = { free: 'awake', held: 'saved', booked: 'asleep', mine: 'happy' }
 const words = {
   free: 'free',
   held: 'held by someone else',
@@ -67,10 +66,11 @@ export default function SeatMap({ seats, holds, onPick }) {
                   data-col={col}
                   aria-disabled={look !== 'free'}
                   aria-label={`Seat ${label}${seat.number}, ${words[look]}`}
-                  style={{ '--curve': curve, '--blink': `${(seat.id * 1.7) % 9}s` }}
+                  style={{ '--curve': curve }}
+                  title={`${label}${seat.number}, ${words[look]}`}
                   onClick={(event) => onPick(seat, look, event.currentTarget)}
                 >
-                  <Chair mood={moods[look]} label={seat.number} />
+                  <Chair state={look} label={seat.number} />
                 </button>
               )
             })}

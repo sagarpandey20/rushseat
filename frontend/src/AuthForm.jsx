@@ -1,15 +1,11 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from './api'
-import Chair from './Chair'
-import { play, shake, useGaze } from './effects'
+import { play } from './effects'
 
 export default function AuthForm({ onLogin, notice }) {
   const [isSignup, setIsSignup] = useState(false)
-  const [isTypingPassword, setIsTypingPassword] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState('')
-  const boothRef = useRef(null)
-  useGaze(boothRef)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -30,64 +26,64 @@ export default function AuthForm({ onLogin, notice }) {
         form: { username: email, password },
       })
       localStorage.setItem('token', access_token)
-      play('tada')
       await onLogin()
     } catch (err) {
       setError(err.message)
       setIsBusy(false)
       play('nope')
-      shake(boothRef.current)
     }
   }
 
+  // The light on the curtain follows the pointer
+  function moveLight(event) {
+    event.currentTarget.style.setProperty('--light-x', `${event.clientX}px`)
+    event.currentTarget.style.setProperty('--light-y', `${event.clientY}px`)
+  }
+
   return (
-    <main className="booth-page">
-      <div className="booth" ref={boothRef}>
-        <div className="booth-chair">
-          <Chair mood={isTypingPassword ? 'asleep' : 'awake'} />
-        </div>
-        <form onSubmit={handleSubmit}>
-          <h1>{isSignup ? 'Grab a spot' : 'Your seat is waiting'}</h1>
-          {notice && !error && <p className="notice">{notice}</p>}
-          {isSignup && (
-            <label>
-              Name
-              <input name="name" autoComplete="name" required maxLength={100} />
-            </label>
-          )}
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete={isSignup ? 'new-password' : 'current-password'}
-              required
-              minLength={8}
-              onFocus={() => setIsTypingPassword(true)}
-              onBlur={() => setIsTypingPassword(false)}
-            />
-          </label>
-          {isTypingPassword && <p className="hint">Not looking, promise.</p>}
-          {error && <p role="alert" className="error">{error}</p>}
-          <button className="button primary wide" disabled={isBusy}>
-            {isSignup ? 'Create account' : 'Log in'}
-          </button>
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              setIsSignup(!isSignup)
-              setError('')
-            }}
-          >
-            {isSignup ? 'I already have an account' : 'Create an account'}
-          </button>
-        </form>
+    <main className="foyer" onPointerMove={moveLight}>
+      <div className="foyer-title">
+        <h1>RushSeat</h1>
+        <p>See the room, pick your seat, and it's held while you decide.</p>
       </div>
+      <form onSubmit={handleSubmit}>
+        <h2>{isSignup ? 'Create your account' : 'Log in'}</h2>
+        {notice && !error && <p>{notice}</p>}
+        {isSignup && (
+          <label>
+            Name
+            <input name="name" autoComplete="name" required maxLength={100} />
+          </label>
+        )}
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="email" required />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete={isSignup ? 'new-password' : 'current-password'}
+            required
+            minLength={8}
+          />
+        </label>
+        {error && <p role="alert" className="error">{error}</p>}
+        <button className="button primary" disabled={isBusy}>
+          {isSignup ? 'Create account' : 'Log in'}
+        </button>
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setIsSignup(!isSignup)
+            setError('')
+          }}
+        >
+          {isSignup ? 'I already have an account' : 'Create an account'}
+        </button>
+      </form>
     </main>
   )
 }

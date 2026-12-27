@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { prefersLessMotion } from './effects'
 
 // A paper ticket that tilts towards the pointer
-export default function Ticket({ stub, colour = 'butter', className = '', children }) {
+export default function Ticket({ stub, colour = 'wine', className = '', children }) {
   const ref = useRef(null)
 
   function tilt(event) {
@@ -10,7 +10,7 @@ export default function Ticket({ stub, colour = 'butter', className = '', childr
     const box = ref.current.getBoundingClientRect()
     const x = (event.clientX - box.x) / box.width - 0.5
     const y = (event.clientY - box.y) / box.height - 0.5
-    ref.current.style.transform = `perspective(900px) rotateX(${-y * 7}deg) rotateY(${x * 7}deg)`
+    ref.current.style.transform = `perspective(1100px) rotateX(${-y * 3}deg) rotateY(${x * 3}deg)`
   }
 
   return (

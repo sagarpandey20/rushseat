@@ -1,6 +1,4 @@
 // Animations and sounds. Nothing here affects how booking works.
-import { useEffect } from 'react'
-
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const prefersLessMotion = () =>
@@ -16,26 +14,19 @@ function animate(element, frames, options) {
 export function shake(element) {
   animate(
     element,
-    [0, -7, 7, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-    { duration: 380 },
+    [0, -4, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+    { duration: 300 },
   )
 }
 
-export function flop(element) {
-  animate(
-    element,
-    [
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.25, 0.6)', offset: 0.35 },
-      { transform: 'scale(0.9, 1.15)', offset: 0.65 },
-      { transform: 'scale(1)' },
-    ],
-    { duration: 480, easing: 'ease-out' },
-  )
+export function dim(element) {
+  animate(element, [{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], {
+    duration: 900,
+  })
 }
 
-// Seats hop one after another, starting from the chosen seat
-export function hopWave(room, origin, { height = 10, reach = Infinity } = {}) {
+// Light spreads across the room, starting from the chosen seat
+export function lightWave(room, origin, reach = Infinity) {
   if (!room || !origin) return
   const start = origin.getBoundingClientRect()
   const seats = [...room.querySelectorAll('.seat')].map((seat) => {
@@ -50,94 +41,61 @@ export function hopWave(room, origin, { height = 10, reach = Infinity } = {}) {
     animate(
       seat.firstElementChild,
       [
-        { transform: 'translateY(0) scale(1)' },
-        { transform: 'translateY(2px) scale(1.12, 0.86)', offset: 0.2 },
-        { transform: `translateY(-${height}px) scale(0.94, 1.1)`, offset: 0.55 },
-        { transform: 'translateY(0) scale(1)' },
+        { filter: 'brightness(1)', transform: 'translateY(0)' },
+        { filter: 'brightness(1.75)', transform: 'translateY(-5px)', offset: 0.4 },
+        { filter: 'brightness(1)', transform: 'translateY(0)' },
       ],
-      { duration: 480, delay: distance * 55, easing: 'ease-in-out' },
+      { duration: 620, delay: distance * 60, easing: 'ease-in-out' },
     )
   }
 }
 
-export function confetti(element) {
+// Small pieces of brass foil fall when a booking is confirmed
+export function foil(element) {
   if (!element || prefersLessMotion()) return
   const box = element.getBoundingClientRect()
-  const colours = ['#ffc83d', '#ff4f81', '#6fe0b8', '#cbbcff']
-  for (let i = 0; i < 70; i++) {
+  const colours = ['#d9bc84', '#b9965a', '#efe0bd', '#b56a70']
+  for (let i = 0; i < 44; i++) {
     const piece = document.createElement('i')
-    piece.className = 'confetti'
+    piece.className = 'foil'
     piece.style.left = `${box.x + box.width / 2}px`
-    piece.style.top = `${box.y + box.height / 3}px`
+    piece.style.top = `${box.y}px`
     piece.style.background = colours[i % colours.length]
     document.body.append(piece)
 
-    const x = (Math.random() - 0.5) * 760
-    const up = -140 - Math.random() * 320
-    const spin = (Math.random() - 0.5) * 1400
+    const x = (Math.random() - 0.5) * 520
+    const up = -80 - Math.random() * 210
+    const flips = 2 + Math.random() * 4
     piece.animate(
       [
-        { transform: 'translate(0, 0)' },
+        { transform: 'translate(0, 0)', easing: 'ease-out' },
         {
-          transform: `translate(${x * 0.7}px, ${up}px) rotate(${spin / 2}deg)`,
+          transform: `translate(${x * 0.8}px, ${up}px) rotateX(${flips * 180}deg)`,
           easing: 'ease-in',
-          offset: 0.35,
+          offset: 0.3,
         },
         {
-          transform: `translate(${x}px, 460px) rotate(${spin}deg)`,
+          transform: `translate(${x}px, 380px) rotateX(${flips * 540}deg) rotate(60deg)`,
           opacity: 0,
         },
       ],
-      { duration: 1500 + Math.random() * 900, easing: 'ease-out' },
+      { duration: 2000 + Math.random() * 1200 },
     ).onfinish = () => piece.remove()
   }
-}
-
-// ---------- Eyes that follow the pointer ----------
-
-export function useGaze(ref) {
-  useEffect(() => {
-    if (prefersLessMotion()) return
-    let frame = 0
-
-    function look(event) {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const chairs = [...(ref.current?.querySelectorAll('.chair.awake') ?? [])]
-        if (chairs.length > 300) return
-        const boxes = chairs.map((chair) => chair.getBoundingClientRect())
-        chairs.forEach((chair, i) => {
-          const box = boxes[i]
-          const dx = event.clientX - (box.x + box.width / 2)
-          const dy = event.clientY - (box.y + box.height / 3)
-          const distance = Math.hypot(dx, dy) || 1
-          const pull = Math.min(1, distance / box.width) * 2.6
-          chair.style.setProperty('--look-x', `${(dx / distance) * pull}px`)
-          chair.style.setProperty('--look-y', `${(dy / distance) * pull}px`)
-        })
-      })
-    }
-
-    window.addEventListener('pointermove', look)
-    return () => {
-      window.removeEventListener('pointermove', look)
-      cancelAnimationFrame(frame)
-    }
-  }, [ref])
 }
 
 // ---------- Sounds, made by the browser with no audio files ----------
 
 // Each note is [start frequency, end frequency, start time, length]
 const sounds = {
-  boing: [[190, 520, 0, 0.16]],
-  release: [[480, 170, 0, 0.18]],
-  nope: [[170, 130, 0, 0.1], [140, 95, 0.13, 0.16]],
-  tada: [
-    [392, 392, 0, 0.12],
-    [523, 523, 0.11, 0.12],
-    [659, 659, 0.22, 0.12],
-    [784, 790, 0.33, 0.4],
+  hold: [[330, 330, 0, 0.18], [494, 494, 0.09, 0.3]],
+  release: [[330, 330, 0, 0.16], [247, 247, 0.09, 0.28]],
+  nope: [[165, 155, 0, 0.18]],
+  booked: [
+    [330, 330, 0, 0.5],
+    [415, 415, 0.12, 0.5],
+    [494, 494, 0.24, 0.6],
+    [659, 659, 0.36, 0.9],
   ],
 }
 
@@ -153,10 +111,10 @@ export function play(name) {
     const start = audio.currentTime + delay
     const tone = audio.createOscillator()
     const volume = audio.createGain()
-    tone.type = 'triangle'
+    tone.type = 'sine'
     tone.frequency.setValueAtTime(from, start)
     tone.frequency.exponentialRampToValueAtTime(to, start + length)
-    volume.gain.setValueAtTime(0.16, start)
+    volume.gain.setValueAtTime(0.11, start)
     volume.gain.exponentialRampToValueAtTime(0.001, start + length)
     tone.connect(volume).connect(audio.destination)
     tone.start(start)
