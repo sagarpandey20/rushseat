@@ -4,9 +4,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import router as auth_router
 from app.database import engine
+from app.events import router as events_router
 
 app = FastAPI(title="RushSeat API")
 app.include_router(auth_router)
+app.include_router(events_router)
 
 
 @app.get("/health")
