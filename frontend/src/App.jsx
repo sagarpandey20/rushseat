@@ -38,10 +38,17 @@ export default function App() {
   useEffect(() => {
     const start = setTimeout(loadUser, 0)
     const expire = () => logOut('Your session ended. Log in to carry on.')
+        // Another tab logged in or out, so reload as the current user
+    const syncTabs = (event) => {
+      if (event.key === 'token') window.location.reload()
+    }
+    window.addEventListener('storage', syncTabs)
     window.addEventListener('session-expired', expire)
     return () => {
       clearTimeout(start)
+            window.removeEventListener('storage', syncTabs)
       window.removeEventListener('session-expired', expire)
+
     }
   }, [loadUser, logOut])
 

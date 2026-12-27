@@ -73,7 +73,9 @@ export default function CheckIn({ event, onBack }) {
       play('booked')
     } catch (err) {
       const text = err.status === 422 ? "That isn't a RushSeat ticket code" : err.message
-      setResult({ ok: false, title: 'Do not admit', text })
+      const isBadTicket = [404, 409, 422].includes(err.status)
+      const title = isBadTicket ? 'Do not admit' : "Couldn't check this ticket"
+      setResult({ ok: false, title, text })
       play('nope')
     }
   }
