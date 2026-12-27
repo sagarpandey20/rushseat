@@ -7,12 +7,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import router as auth_router
 from app.bookings import router as bookings_router
-from app.database import engine
+from app.database import MAX_CONNECTIONS, engine
+from app.limiter import RequestLimiter
 from app.events import router as events_router
 from app.organiser import router as organiser_router
 from app.waitlist import router as waitlist_router
 
 app = FastAPI(title="RushSeat API")
+app.add_middleware(RequestLimiter, limit=MAX_CONNECTIONS)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],

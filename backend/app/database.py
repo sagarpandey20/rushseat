@@ -6,7 +6,15 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
 
-engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+# Also the number of requests handled at once (see limiter.py)
+MAX_CONNECTIONS = 15
+
+engine = create_engine(
+    os.environ["DATABASE_URL"],
+    pool_pre_ping=True,
+    pool_size=MAX_CONNECTIONS,
+    max_overflow=0,
+)
 SessionLocal = sessionmaker(bind=engine)
 
 

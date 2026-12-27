@@ -1,0 +1,34 @@
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rushseat
+          POSTGRES_PASSWORD: rushseat_dev
+          POSTGRES_DB: rushseat
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U rushseat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://rushseat:rushseat_dev@localhost:5433/rushseat
+      JWT_SECRET: only-used-for-automated-tests-0123456789
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
