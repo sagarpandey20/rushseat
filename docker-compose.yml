@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: rushseat
+      POSTGRES_PASSWORD: rushseat_dev
+      POSTGRES_DB: rushseat
+    ports:
+      - "5433:5432"
+    volumes:
+      - rushseat_data:/var/lib/postgresql/data
+
+volumes:
+  rushseat_data:
