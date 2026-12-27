@@ -6,10 +6,12 @@ from app.auth import router as auth_router
 from app.bookings import router as bookings_router
 from app.database import engine
 from app.events import router as events_router
+from app.waitlist import router as waitlist_router
 
 app = FastAPI(title="RushSeat API")
 app.include_router(auth_router)
 app.include_router(events_router)
+app.include_router(waitlist_router)
 app.include_router(bookings_router)
 
 

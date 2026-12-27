@@ -81,3 +81,28 @@ class Booking(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     checked_in_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class WaitlistEntry(Base):
+    __tablename__ = "waitlist"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('waiting', 'offered')", name="valid_waitlist_status"
+        ),
+        Index(
+            "one_waiting_entry_per_user",
+            "event_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'waiting'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(20), server_default="waiting")
+    seat_id: Mapped[Optional[int]] = mapped_column(ForeignKey("seats.id"))
+    offer_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )

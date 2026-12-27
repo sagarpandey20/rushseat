@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Booking, Seat, User
 from app.security import get_current_user
+from app.waitlist import release_seat
 
 router = APIRouter(tags=["bookings"])
 
@@ -126,5 +127,5 @@ def cancel_booking(
     if seat_id is None:
         raise HTTPException(status_code=404, detail="No active booking found")
 
-    db.execute(update(Seat).where(Seat.id == seat_id).values(status="free"))
+    release_seat(db, seat_id)
     db.commit()
