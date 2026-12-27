@@ -31,7 +31,7 @@ def book(token):
         client.get(f"{API}/health")
         start_line.wait()
         response = client.post(
-            f"{API}/seats/{seat_id}/book",
+            f"{API}/seats/{seat_id}/hold",
             headers={"Authorization": f"Bearer {token}"},
         )
         return response.status_code

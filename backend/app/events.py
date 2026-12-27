@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -74,8 +74,15 @@ def list_events(db: Session = Depends(get_db)):
 def list_seats(event_id: int, db: Session = Depends(get_db)):
     if db.get(Event, event_id) is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    return db.scalars(
-        select(Seat)
+
+    # An expired hold counts as free
+    current_status = case(
+        (and_(Seat.status == "held", Seat.held_until <= func.now()), "free"),
+        else_=Seat.status,
+    ).label("status")
+
+    return db.execute(
+        select(Seat.id, Seat.row_label, Seat.number, current_status)
         .where(Seat.event_id == event_id)
         .order_by(Seat.row_label, Seat.number)
     ).all()
