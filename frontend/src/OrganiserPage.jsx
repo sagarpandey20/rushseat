@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, formatDate } from './api'
 import CheckIn from './CheckIn'
+import GuestList from './GuestList'
 import './organiser.css'
 
 export default function OrganiserPage() {
   const [events, setEvents] = useState(null)
   const [checkingIn, setCheckingIn] = useState(null)
+  const [viewingGuests, setViewingGuests] = useState(null)
   const [size, setSize] = useState({ rows: 5, seats: 10 })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -61,6 +63,12 @@ export default function OrganiserPage() {
     )
   }
 
+  if (viewingGuests) {
+    return (
+      <GuestList event={viewingGuests} onBack={() => setViewingGuests(null)} />
+    )
+  }
+
   return (
     <main className="page">
       <h1>Your events</h1>
@@ -76,9 +84,14 @@ export default function OrganiserPage() {
                   {event.booked} of {event.seats_total} booked, {event.checked_in} checked in
                 </p>
               </div>
-              <button className="button" onClick={() => setCheckingIn(event)}>
-                Check in guests
-              </button>
+              <div className="organiser-actions">
+                <button className="button" onClick={() => setViewingGuests(event)}>
+                  Guest list
+                </button>
+                <button className="button" onClick={() => setCheckingIn(event)}>
+                  Check in guests
+                </button>
+              </div>
             </li>
           ))}
         </ul>

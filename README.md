@@ -10,7 +10,7 @@ Seat booking for live events that never sells the same seat twice, even when hun
 
 - **Attendees** choose a seat on a live map, hold it for 5 minutes, confirm it and get a QR ticket.
 - **When a show is full**, they can join a waitlist. A cancelled seat is offered to the first person in line for 15 minutes.
-- **Organisers** create events and check guests in at the door by scanning tickets. Each ticket works once.
+- **Organisers** create events, see who booked each seat and check guests in at the door by scanning tickets. Each ticket works once.
 
 ## Two problems I found and fixed
 
@@ -91,7 +91,7 @@ UPDATE users SET role = 'organiser' WHERE email = 'you@example.com';
 
 ```bash
 cd backend
-pytest                      # 16 tests, using a separate database
+pytest                      # 18 tests, using a separate database
 
 python -m load.prepare      # 500 users and 100 seats
 docker run --rm -i -v "$PWD/load:/load" grafana/k6 run -e API=http://host.docker.internal:8000 /load/rush.js

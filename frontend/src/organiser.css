@@ -66,3 +66,27 @@
 .qr-dialog[open] { display: grid; justify-items: center; gap: 1rem; text-align: center; }
 .qr-dialog p { margin: 0; }
 .qr-dialog code { font-size: 0.8rem; overflow-wrap: anywhere; }
+
+.organiser-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+
+.guest-list { max-width: 42rem; }
+.guest-note { margin-top: 1rem; }
+.guest-list label { display: block; margin-top: 1.4rem; font-weight: 600; }
+.guest-list input {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.62rem 0.8rem;
+  border: 1px solid #8b9a94;
+  border-radius: 6px;
+  background: white;
+  font-weight: 400;
+}
+.guest-list table { width: 100%; margin-top: 1.4rem; border-collapse: collapse; }
+.guest-list th, .guest-list td {
+  padding: 0.7rem 0.6rem 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.guest-list td:first-child { font-weight: 650; }

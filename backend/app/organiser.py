@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -34,6 +35,23 @@ class CheckInResponse(BaseModel):
     seat: str
 
 
+class Guest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    booking_id: int
+    row_label: str
+    number: int
+    name: str
+    checked_in_at: Optional[datetime]
+
+
+def get_own_event(db: Session, event_id: int, organiser: User) -> Event:
+    event = db.get(Event, event_id)
+    if event is None or event.organiser_id != organiser.id:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event
+
+
 @router.get("/events", response_model=list[OrganiserEvent])
 def my_events(
     organiser: User = Depends(require_organiser), db: Session = Depends(get_db)
@@ -59,6 +77,29 @@ def my_events(
     ).all()
 
 
+@router.get("/events/{event_id}/guests", response_model=list[Guest])
+def guest_list(
+    event_id: int,
+    organiser: User = Depends(require_organiser),
+    db: Session = Depends(get_db),
+):
+    get_own_event(db, event_id, organiser)
+
+    return db.execute(
+        select(
+            Booking.id.label("booking_id"),
+            Seat.row_label,
+            Seat.number,
+            User.name,
+            Booking.checked_in_at,
+        )
+        .join(Seat, Booking.seat_id == Seat.id)
+        .join(User, Booking.user_id == User.id)
+        .where(Seat.event_id == event_id, Booking.status == "confirmed")
+        .order_by(Seat.row_label, Seat.number)
+    ).all()
+
+
 @router.post("/events/{event_id}/check-in", response_model=CheckInResponse)
 def check_in(
     event_id: int,
@@ -66,9 +107,7 @@ def check_in(
     organiser: User = Depends(require_organiser),
     db: Session = Depends(get_db),
 ):
-    event = db.get(Event, event_id)
-    if event is None or event.organiser_id != organiser.id:
-        raise HTTPException(status_code=404, detail="Event not found")
+    get_own_event(db, event_id, organiser)
 
     ticket = db.execute(
         select(Booking.id, Seat.row_label, Seat.number, User.name)
